@@ -1,0 +1,15 @@
+[package]
+name = "panah-cli"
+description = "Command line analyzer for Panah Catur"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "panah"
+path = "src/main.rs"
+
+[dependencies]
+panah-core = { path = "../core" }

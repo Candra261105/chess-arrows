@@ -1,0 +1,21 @@
+[workspace]
+exclude = ["linux/capture"]
+resolver = "2"
+members = ["crates/core", "crates/wasm", "crates/cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+authors = ["Candra261105"]
+repository = "https://github.com/Candra261105/chess-arrows"
+[workspace.dependencies]
+serde_json = "1.0"
+shakmaty = "0.31"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

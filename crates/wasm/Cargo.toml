@@ -1,0 +1,15 @@
+[package]
+name = "panah-wasm"
+description = "WebAssembly C-ABI bridge for Panah Catur"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+panah-core = { path = "../core" }

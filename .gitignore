@@ -1,0 +1,10 @@
+target/
+__pycache__/
+**/*.rs.bk
+.DS_Store
+node_modules/
+test-results/
+playwright-report/
+web/pkg/*.wasm
+!web/pkg/.gitkeep
+.env

@@ -1,0 +1,269 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: auto;
+  background: #12171b;
+  color: #f3f5ee;
+  font:
+    16px/1.45 system-ui,
+    sans-serif;
+  width: min(94%, 1080px);
+}
+header,
+.line,
+h1,
+nav,
+button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+header {
+  height: 78px;
+  border-bottom: 1px solid #30383e;
+  margin-bottom: clamp(16px, 4vh, 44px);
+}
+h1 {
+  font-size: 21px;
+  letter-spacing: -0.7px;
+}
+a,
+p,
+details {
+  color: #b3bfc3;
+  font-size: 14px;
+}
+a {
+  text-decoration: none;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, min(72vh, 640px)) minmax(310px, 1fr);
+  gap: 5%;
+  justify-content: center;
+  padding-bottom: 25px;
+}
+#board {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#grid,
+#arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  border-radius: 9px;
+  overflow: hidden;
+}
+#arrows,
+svg {
+  pointer-events: none;
+}
+button,
+textarea,
+dialog {
+  background: #21292e;
+  color: inherit;
+  border: 1px solid #354047;
+  font: inherit;
+  border-radius: 9px;
+}
+button {
+  cursor: pointer;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 14px;
+  min-height: 44px;
+  transition: background 0.15s;
+}
+button:enabled:hover {
+  background: #344046;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #ed9653;
+  outline-offset: -3px;
+}
+.sq {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: #dee3d3;
+  color: #4e7067;
+}
+.sq.dark {
+  background: #739487;
+  color: #eef4df;
+}
+.sq:enabled:hover,
+.sq.sel {
+  background: #c2d876;
+}
+.sq svg {
+  position: absolute;
+  width: 88%;
+  height: 88%;
+  inset: 6%;
+  overflow: visible;
+}
+.sq i,
+.sq small {
+  position: absolute;
+  font: 700 clamp(9px, 1vw, 13px) system-ui;
+  left: 4%;
+  top: 1%;
+}
+.sq small {
+  inset: auto 4% 1% auto;
+}
+.legal:after {
+  content: "";
+  width: 27%;
+  height: 27%;
+  background: #18372680;
+  border-radius: 50%;
+  position: absolute;
+}
+.legal:has(svg):after {
+  width: 86%;
+  height: 86%;
+  background: transparent;
+  border: 3px solid #314e39;
+}
+nav {
+  margin-top: 14px;
+  gap: 6px;
+}
+nav button,
+.line button {
+  flex: 1;
+}
+aside {
+  align-self: center;
+  min-width: 0;
+}
+.tag,
+label {
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  color: #afef86;
+  font-weight: bold;
+}
+#turn {
+  font-size: 14px;
+}
+h2 {
+  font-size: clamp(24px, 2.3vw, 34px);
+  letter-spacing: -1px;
+  margin: 12px 0 20px;
+}
+#options button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 32px 1fr 1fr auto;
+  text-align: left;
+  padding: 14px;
+  margin-bottom: 9px;
+  font-size: 19px;
+}
+#options b {
+  border-radius: 50%;
+  width: 30px;
+  text-align: center;
+  line-height: 30px;
+  background: var(--color);
+  color: #12171b;
+  font-size: 15px;
+}
+#options span {
+  font: 14px monospace;
+  color: #bec8cc;
+}
+#options strong {
+  font: 600 16px monospace;
+  color: var(--color);
+}
+form {
+  border-top: 1px solid #354047;
+  padding-top: 18px;
+  margin-top: 22px;
+}
+label {
+  color: #eef2ef;
+  letter-spacing: 0;
+  font-size: 15px;
+}
+textarea {
+  width: 100%;
+  resize: vertical;
+  background: #0e1215;
+  padding: 12px;
+  margin: 10px 0;
+  font: 14px/1.5 monospace;
+  color: #cbd3d5;
+}
+.primary,
+.primary:enabled:hover {
+  background: #adf27b;
+  color: #111b15;
+}
+details {
+  margin-top: 18px;
+}
+summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+dialog {
+  color: white;
+}
+dialog button {
+  width: 100%;
+  margin: 5px 0;
+}
+@media (max-width: 800px) {
+  body {
+    max-width: 580px;
+  }
+  header {
+    height: 60px;
+  }
+  main {
+    display: block;
+  }
+  aside {
+    margin-top: 24px;
+  }
+  h2 {
+    margin: 6px 0 12px;
+  }
+  #options button {
+    padding: 9px 12px;
+  }
+  h1 {
+    font-size: 18px;
+  }
+  nav button {
+    font-size: 13px;
+    padding: 3px;
+  }
+}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#12171b" />
+  <title>Chess Arrows · Analysis board</title>
+  <link rel="stylesheet" href="style.css" />
+  <script defer src="app.js"></script>
+  <header>
+    <h1>
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+        <path fill="#adf27b" d="M1 30 21 10H10l6-6h15v15l-6 6V14L9 30Z" /></svg
+      >Chess Arrows
+    </h1>
+    <a href="https://github.com/Candra261105/chess-arrows">Source code ↗</a>
+  </header>
+  <main>
+    <section aria-label="Chessboard">
+      <div id="board">
+        <div id="grid"></div>
+        <svg id="arrows" viewBox="0 0 800 800" aria-hidden="true"></svg>
+      </div>
+      <nav>
+        <button id="undo">↶ Undo</button><button id="redo">↷ Redo</button
+        ><button id="flip">⇅ Flip</button><button id="reset">Reset</button>
+      </nav>
+    </section>
+    <aside>
+      <div class="line">
+        <span class="tag">POSITION ANALYSIS</span><span id="turn"></span>
+      </div>
+      <h2>Candidate moves</h2>
+      <div id="options"></div>
+      <p role="status" id="status">Loading the Rust engine…</p>
+      <form>
+        <label for="fen">Position (FEN)</label
+        ><textarea
+          rows="3"
+          id="fen"
+          spellcheck="false"
+          maxlength="240"
+        ></textarea>
+        <div class="line">
+          <button id="copy" type="button">Copy FEN</button
+          ><button class="primary">Load position</button>
+        </div>
+      </form>
+      <details>
+        <summary>How to read the board</summary>
+        Tap a piece and its destination, drag it, or play a candidate. Scores
+        are in pawns for the side to move. M means forced mate. The arrows show
+        alternatives for this turn. Use for practice and post-game review.
+      </details>
+    </aside>
+  </main>
+  <dialog>
+    <h2>Promote to</h2>
+    <div id="promotions"></div>
+  </dialog>
+</html>
