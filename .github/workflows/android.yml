@@ -1,0 +1,52 @@
+name: Android practice APK
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android and Rust
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018'
+          rustup target add aarch64-linux-android x86_64-linux-android
+          cargo test --release --workspace --locked
+          cargo test --manifest-path linux/capture/Cargo.toml --locked
+      - name: Compile Rust engine
+        run: |
+          tools="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for pair in 'aarch64 arm64-v8a' 'x86_64 x86_64'; do
+            read -r arch abi <<< "$pair"
+            target="$arch-linux-android"
+            cargo rustc --locked --release --target "$target" -p arrows -- -C linker="$tools/${target}30-clang" -C link-arg=-Wl,-z,max-page-size=16384
+            install -Dm644 "target/$target/release/libarrows.so" "android/src/main/jniLibs/$abi/libarrows.so"
+          done
+      - name: Verify model and Gradle
+        run: |
+          mkdir -p android/src/main/assets
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/thomas-degroote/macOS-menubar-stockfish-chess-assistant/eda2432e323c73f73929050437cc1c3c0b7b998e/models/piece_classifier.onnx -o android/src/main/assets/pieces.onnx
+          echo "6381dba4ca2e531d1f5759b1ac55a0aed5f4bebd12797f16c11492a83e911ba7  android/src/main/assets/pieces.onnx" | sha256sum -c
+          cp linux/UPSTREAM-LICENSE android/src/main/assets/
+          cp LICENSE android/src/main/assets/
+          curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-8.11.1-bin.zip -o gradle.zip
+          echo "f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6  gradle.zip" | sha256sum -c
+          unzip -q gradle.zip
+      - name: Build and verify test signature
+        run: |
+          gradle-8.11.1/bin/gradle -p android --no-daemon assembleDebug
+          cp android/build/outputs/apk/debug/*.apk Chess-Arrows-test.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose Chess-Arrows-test.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions Chess-Arrows-test.apk
+          unzip -l Chess-Arrows-test.apk | grep -E 'pieces.onnx|libarrows|libonnxruntime'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-test
+          path: Chess-Arrows-test.apk

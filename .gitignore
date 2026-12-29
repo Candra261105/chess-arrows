@@ -12,3 +12,12 @@ linux/.venv/
 linux/vision/
 linux/models
 linux/stockfish19
+android/.gradle/
+android/build/
+android/local.properties
+android/src/main/jniLibs/
+android/src/main/assets/
+*.apk
+*.jks
+*.keystore
+*.zip

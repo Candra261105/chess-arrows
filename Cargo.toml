@@ -1,7 +1,7 @@
 [workspace]
 exclude = ["linux/capture"]
 resolver = "2"
-members = ["crates/core", "crates/wasm", "crates/cli"]
+members = ["crates/core", "crates/wasm", "crates/cli", "crates/android"]
 
 [workspace.package]
 version = "0.1.0"
