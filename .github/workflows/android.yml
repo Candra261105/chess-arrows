@@ -39,9 +39,17 @@ jobs:
           echo "6381dba4ca2e531d1f5759b1ac55a0aed5f4bebd12797f16c11492a83e911ba7  android/src/main/assets/pieces.onnx" | sha256sum -c
           cp linux/UPSTREAM-LICENSE android/src/main/assets/
           cp LICENSE android/src/main/assets/
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/microsoft/onnxruntime/v1.21.0/LICENSE -o android/src/main/assets/ONNX-LICENSE
           curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-8.11.1-bin.zip -o gradle.zip
           echo "f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6  gradle.zip" | sha256sum -c
           unzip -q gradle.zip
+      - name: Test board detection on embedded practice boards
+        run: |
+          javac -d "$RUNNER_TEMP" android/src/main/java/org/chessarrows/BoardFinder.java scripts/BoardTest.java
+          for theme in board_startpos_cburnett board_midgame_merida board_endgame_alpha; do
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/thomas-degroote/macOS-menubar-stockfish-chess-assistant/eda2432e323c73f73929050437cc1c3c0b7b998e/tests/fixtures/$theme.png" -o "$RUNNER_TEMP/$theme.png"
+          done
+          java -cp "$RUNNER_TEMP" org.chessarrows.BoardTest "$RUNNER_TEMP"/board_*.png
       - name: Build and verify test signature
         run: |
           gradle-8.11.1/bin/gradle -p android --no-daemon assembleDebug

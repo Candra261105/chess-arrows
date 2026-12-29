@@ -27,6 +27,15 @@ public class Overlay extends Service {
     private Rect screen, board;
     private boolean flipped, black, busy, stopped;
     private int generation;
+    private int attempts;
+    private boolean manualFrame;
+    private final Runnable findNext=()->{
+        if(!stopped && attempts>0 && !busy){attempts--;scan();}
+    };
+    private void cancelSearch(){
+        attempts=0;
+        main.removeCallbacks(findNext);
+    }
     private final int flags = FLAG_NOT_FOCUSABLE | FLAG_LAYOUT_IN_SCREEN | FLAG_LAYOUT_NO_LIMITS;
     private final WindowManager.LayoutParams surface = new WindowManager.LayoutParams(
         MATCH_PARENT,MATCH_PARENT,TYPE_APPLICATION_OVERLAY,flags|FLAG_NOT_TOUCHABLE,PixelFormat.TRANSLUCENT);
@@ -55,6 +64,11 @@ public class Overlay extends Service {
                 getResources().getDisplayMetrics().densityDpi,DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,null,null,main);
             if(display==null) throw new IllegalStateException();
             initTools();
+            if(i.getBooleanExtra("auto",false)){
+                attempts=10;
+                message("Auto · looking for board");
+                main.postDelayed(findNext,1400);
+            }
         } catch(RuntimeException e) {
             Toast.makeText(this,"Cannot start. Check screen and overlay permissions.",Toast.LENGTH_LONG).show();
             stopSelf();
@@ -93,6 +107,8 @@ public class Overlay extends Service {
         tools.addView(row);
         button(row,"Frame",v->{
             if(busy)return;
+            cancelSearch();
+            manualFrame=false;
             board=null;
             layer.first=null;
             layer.moves=null;
@@ -100,10 +116,10 @@ public class Overlay extends Service {
             boolean picking=(surface.flags&FLAG_NOT_TOUCHABLE)!=0;
             surface.flags=picking?flags:flags|FLAG_NOT_TOUCHABLE;
             wm.updateViewLayout(layer,surface);
-            message(picking?"Tap top left · Frame cancels":"Tap Frame");
+            message(picking?"Tap top left · Frame cancels":"Auto frame · tap Scan");
         });
-        button(row,"Scan",v->scan());
-        button(row,"Clear",v->{if(!busy)clear();});
+        button(row,"Scan",v->{if(!busy){cancelSearch();scan();}});
+        button(row,"Clear",v->{cancelSearch();if(!busy)clear();});
         button(row,"Stop",v->stopSelf());
         LinearLayout side=new LinearLayout(this);
         tools.addView(side);
@@ -120,7 +136,7 @@ public class Overlay extends Service {
             clear();
         });
         wm.addView(tools,bar);
-        message("Practice · tap Frame");
+        message("Practice · tap Scan");
     }
     private void button(LinearLayout row,String text,View.OnClickListener listener) {
         Button b=new Button(this);
@@ -136,10 +152,10 @@ public class Overlay extends Service {
     private void message(String text){status.setText("⠿  "+text);}
     private void clear(){
         layer.moves=null; layer.invalidate();
-        message(board==null?"Tap Frame":"Ready · check turn");
+        message("Ready · tap Scan");
     }
     private void scan(){
-        if(busy || board==null) {if(!busy)message("Frame the board first");return;}
+        if(busy || stopped || (surface.flags&FLAG_NOT_TOUCHABLE)==0)return;
         busy=true;
         clear();
         int token=++generation;
@@ -157,40 +173,65 @@ public class Overlay extends Service {
     private void detach(){
         if(reader==null)return;
         try{display.setSurface(null);}catch(RuntimeException ignored){}
-        reader.close();reader=null;
+        // Closing the reader invalidates native buffers. Queue it after any in-flight scan.
+        ImageReader old=reader;
+        reader=null;
+        jobs.execute(old::close);
     }
     private void capture(ImageReader r,int token){
         if(stopped || token!=generation || r!=reader)return;
-        Bitmap crop;
-        try(Image img=r.acquireLatestImage()){
-            if(img==null)return;
+        Image img;
+        try{img=r.acquireLatestImage();}
+        catch(RuntimeException e){finishScan(token,null,"Screen unavailable");return;}
+        if(img==null)return;
+        r.setOnImageAvailableListener(null,null);
+        try{display.setSurface(null);}catch(RuntimeException ignored){}
+        tools.setVisibility(View.VISIBLE);
+        message("Looking for board…");
+        boolean orientation=flipped, side=black;
+        Rect fixed=manualFrame?board:null;
+        jobs.execute(()->{
+        Bitmap crop=null;
+        try(img){
             Image.Plane plane=img.getPlanes()[0];
             int stride=plane.getRowStride();
             if(plane.getPixelStride()!=4)throw new IllegalStateException();
             java.nio.ByteBuffer source=plane.getBuffer();
-            java.nio.ByteBuffer data=java.nio.ByteBuffer.allocate(board.width()*board.height()*4);
-            for(int y=board.top;y<board.bottom;y++){
-                int offset=y*stride+board.left*4;
-                source.limit(offset+board.width()*4);
+            Rect box=fixed;
+            if(box==null){
+                int[] found=BoardFinder.locate(source,stride,img.getWidth(),img.getHeight());
+                if(found==null){
+                    main.post(()->{
+                        if(stopped||token!=generation)return;
+                        boolean retry=attempts>0;
+                        finishScan(token,null,retry?"Auto · looking for board":"No board · Scan or Frame");
+                        if(retry)main.postDelayed(findNext,1700);
+                    });
+                    return;
+                }
+                box=new Rect(found[0],found[1],found[0]+found[2],found[1]+found[2]);
+            }
+            Rect detected=box;
+            java.nio.ByteBuffer data=java.nio.ByteBuffer.allocate(box.width()*box.height()*4);
+            for(int y=box.top;y<box.bottom;y++){
+                int offset=y*stride+box.left*4;
+                source.limit(offset+box.width()*4);
                 source.position(offset);
                 data.put(source);
             }
             data.flip();
-            crop=Bitmap.createBitmap(board.width(),board.height(),Bitmap.Config.ARGB_8888);
+            crop=Bitmap.createBitmap(box.width(),box.height(),Bitmap.Config.ARGB_8888);
             crop.copyPixelsFromBuffer(data);
-        } catch(RuntimeException e){finishScan(token,null,"Check screen size");return;}
-        detach();
-        tools.setVisibility(View.VISIBLE);
-        message("Reading board…");
-        boolean orientation=flipped, side=black;
-        jobs.execute(()->{
-            try {
-                String[] moves=Scanner.scan(this,crop,orientation,side);
-                main.post(()->finishScan(token,moves,String.join("  ",moves)));
-            } catch(Exception | LinkageError e){
-                String msg=e instanceof java.io.IOException?e.getMessage():"Analysis unavailable";
-                main.post(()->finishScan(token,null,msg));
-            } finally {crop.recycle();}
+            String[] moves=Scanner.scan(this,crop,orientation,side);
+            main.post(()->{
+                if(stopped||token!=generation)return;
+                board=detected;
+                finishScan(token,moves,String.join("  ",moves));
+            });
+        } catch(Exception | LinkageError e){
+            String msg=e instanceof java.io.IOException?e.getMessage():"Analysis unavailable";
+            main.post(()->finishScan(token,null,msg));
+        } finally {if(crop!=null)crop.recycle();}
         });
     }
     private void finishScan(int token,String[] moves,String text){
@@ -208,8 +249,8 @@ public class Overlay extends Service {
     @Override public void onDestroy(){
         stopped=true;
         main.removeCallbacksAndMessages(null);
-        jobs.shutdownNow();
         detach();
+        jobs.shutdown();
         if(display!=null)display.release();
         if(projection!=null)projection.stop();
         if(tools!=null && tools.isAttachedToWindow())wm.removeViewImmediate(tools);
@@ -232,6 +273,7 @@ public class Overlay extends Service {
                 first=null;message("Try again · tap top left");invalidate();return true;
             }
             board=new Rect(first.x,first.y,x,y);
+            manualFrame=true;
             first=null;
             surface.flags=flags|FLAG_NOT_TOUCHABLE;
             wm.updateViewLayout(this,surface);

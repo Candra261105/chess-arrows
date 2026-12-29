@@ -26,13 +26,15 @@ public class Main extends Activity {
         TextView guide = new TextView(this);
         guide.setTextSize(17);
         guide.setTextColor(Color.WHITE);
-        guide.setText("\nPractice only · Never use against people.\n\n1   Allow display over apps, return here and press Start. Share the entire screen so the coordinates match.\n\n2   Open a 2D practice board. Tap Frame, then touch the top left and bottom right corners of the board.\n\n3   Set the bottom color and the player to move. Tap Scan after each move. Drag the grip to move the toolbar.\n\nOnly Scan requests an image. It may include private content. Processing stays in memory on this device. Stop sharing when finished. Reframe if the board moves.\n");
+        guide.setText("\nSolo practice only · Never use against people.\n\nAllow display over apps, return here and share the entire screen. Open your 2D practice board.\n\nStart Auto checks the full screen up to 10 times until a board is found. Manual waits for Scan. Both modes find the board for you.\n\nCheck Bottom and Turn. Tap Scan for the next position. Use Frame only if detection fails. Drag the grip to move the toolbar.\n\nScreen images may include private content. Processing stays in memory on this device. Stop sharing when finished.\n");
         page.addView(guide);
         Button start = new Button(this);
-        start.setText("Start practice");
+        start.setText("Start Auto");
         start.setBackgroundColor(0xffadf27b);
         start.setTextColor(Color.BLACK);
-        start.setOnClickListener(v -> {
+        Button manual = new Button(this);
+        manual.setText("Manual · scan on tap");
+        View.OnClickListener launch = v -> {
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:" + getPackageName())));
@@ -43,9 +45,12 @@ public class Main extends Activity {
             Intent share = Build.VERSION.SDK_INT >= 34
                 ? manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
                 : manager.createScreenCaptureIntent();
-            startActivityForResult(share, 42);
-        });
+            startActivityForResult(share, v==start?43:42);
+        };
+        start.setOnClickListener(launch);
+        manual.setOnClickListener(launch);
         page.addView(start);
+        page.addView(manual);
         Button stop = new Button(this);
         stop.setText("Stop sharing");
         stop.setOnClickListener(v -> stopService(new Intent(this, Overlay.class)));
@@ -57,8 +62,9 @@ public class Main extends Activity {
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
-        if (code == 42 && result == RESULT_OK && data != null) {
-            startForegroundService(new Intent(this, Overlay.class).putExtra("grant", data));
+        if ((code == 42 || code == 43) && result == RESULT_OK && data != null) {
+            startForegroundService(new Intent(this, Overlay.class).putExtra("grant", data).putExtra("auto",code==43));
+            moveTaskToBack(true);
         }
     }
 }
