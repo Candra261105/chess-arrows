@@ -8,3 +8,7 @@ playwright-report/
 web/pkg/*.wasm
 !web/pkg/.gitkeep
 .env
+linux/.venv/
+linux/vision/
+linux/models
+linux/stockfish19
