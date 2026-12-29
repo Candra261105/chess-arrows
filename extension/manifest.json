@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Chess Arrows · Practice",
+  "version": "0.2.0",
+  "description": "Three local Rust move suggestions on supported analysis boards.",
+  "background": { "service_worker": "engine.js" },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.chess.com/analysis*",
+        "https://lichess.org/analysis*"
+      ],
+      "js": ["board.js"]
+    }
+  ]
+}

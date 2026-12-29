@@ -269,6 +269,9 @@ class Panel(Gtk.Window):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.add(box)
         box.add(Gtk.Label(label='Practice  ·  Stockfish  ·  0.5 s'))
+        self.other_apps = Gtk.CheckButton.new_with_label('Include other X11 windows')
+        self.other_apps.connect('toggled', self.reload)
+        box.add(self.other_apps)
         self.windows = Gtk.ComboBoxText()
         self.reload()
         row = Gtk.Box(spacing=4)
@@ -307,11 +310,16 @@ class Panel(Gtk.Window):
         self.available = []
         for w in reversed(self.screen_x.get_windows_stacked()):
             cls = w.get_class_group_name() or ''
-            if not w.is_skip_tasklist() and any(b in cls.lower() for b in
+            if w.is_skip_tasklist() or w.get_window_type() != Wnck.WindowType.NORMAL:
+                continue
+            if self.get_realized() and w.get_xid() == self.get_window().get_xid():
+                continue
+            if self.other_apps.get_active() or any(b in cls.lower() for b in
                     ('opera','firefox','chrom','brave','vivaldi','edge')):
                 self.available.append(w)
-                self.windows.append_text(f'{len(self.available)} · {cls[:18]}')
-        self.windows.set_active(0)
+                self.windows.append_text(f'{len(self.available)} · {cls[:18] or "Window"}')
+        # Require an explicit choice when unrelated windows are listed.
+        self.windows.set_active(-1 if self.other_apps.get_active() else 0)
 
     def refresh(self):
         if self.stop is None:
@@ -322,7 +330,7 @@ class Panel(Gtk.Window):
                 active != w and active.get_xid() != self.get_window().get_xid()):
             self.target[0] = None
             self.arrow.hide()
-            self.status.set_text('Focus the browser.')
+            self.status.set_text('Focus the selected window.')
         else:
             geometry = (w.get_xid(), *w.get_client_window_geometry())
             if self.target[0] != geometry:
@@ -337,11 +345,11 @@ class Panel(Gtk.Window):
             return
         index = self.windows.get_active()
         if index < 0:
-            self.status.set_text('Open a browser and press ↻.')
+            self.status.set_text('Choose a practice window.')
             return
         self.selected = self.available[index]
         if self.selected not in self.screen_x.get_windows():
-            self.status.set_text('Press ↻ to find your browser.')
+            self.status.set_text('Press ↻ to refresh the list.')
             return
         self.selected.activate(Gtk.get_current_event_time() or GdkX11.x11_get_server_time(self.get_window()))
         self.stop = token = threading.Event()

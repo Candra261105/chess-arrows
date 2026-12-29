@@ -1,6 +1,6 @@
 # Chess Arrows
 
-**[Open the analysis board](https://candra261105.github.io/chess-arrows/)** · [Linux overlay](#linux-training-overlay) · [Build from source](#build-from-source)
+**[Open the analysis board](https://candra261105.github.io/chess-arrows/)** · [Download test packages](https://github.com/Candra261105/chess-arrows/releases/tag/v0.2.0-test) · [Android](#android-practice-overlay) · [Desktop extensions](#desktop-extensions) · [Linux](#linux-training-overlay)
 
 Chess Arrows shows three ways to play the same turn. Follow a numbered arrow, try the move, then undo it to explore another line. The board works with a mouse, a touchscreen or a keyboard.
 
@@ -42,9 +42,42 @@ White has several ways to give mate. Play one, check the result and use **Undo**
 | --- | --- | --- |
 | [Browser](https://candra261105.github.io/chess-arrows/) | A modern browser with WebAssembly and Web Workers on Android, iPhone, iPad, Linux, macOS or Windows | Rust engine on the device |
 | Linux training overlay | Composited X11 desktop, compatible browser and local dependencies below | Stockfish MultiPV |
+| Android test APK | Android 11+ on arm64-v8a or x86_64, permission to draw over apps and share the entire display | On-demand recognition of a manually framed 2D board, local Rust engine |
+| Desktop test extensions | Chromium developer mode or temporary Firefox add-on | DOM adapters for supported analysis boards, local WebAssembly |
 | Command line | Rust toolchain | Same search as the browser, JSON output |
 
 The web app uses its own board. It does not request screen access or send positions to an analysis server. The static site is hosted by GitHub Pages. Mobile and desktop layouts were exercised in Chromium on Linux at widths of 320, 390, 768, 820, 1024 and 1440 pixels. Physical iOS, Android, Windows and Mac devices still need testing.
+
+## Android practice overlay
+
+Download `Chess-Arrows-test.apk` from [the test release](https://github.com/Candra261105/chess-arrows/releases/tag/v0.2.0-test). Verify the SHA-256 digest before installing. This is a development build with a temporary signing key. Replacing it with a different build may require uninstalling it first. Only allow installation from a trusted source and turn that permission off again afterwards.
+
+1. Open **Chess Arrows → Start practice**. Allow display over other apps. Return and press **Start practice** again. Approve **entire screen** sharing.
+2. Open an unobstructed 2D training board. Move the floating controls away from the board by dragging the grip.
+3. Tap **Frame**. Touch the top left and bottom right edges of the 64 squares, excluding labels and margins. During framing the overlay receives the next two taps. Tap **Frame** again to cancel.
+4. Set **Bottom** for board orientation and **Turn** for the side to analyze. Tap **Scan**. Compare the numbered arrows with the move coordinates on the toolbar.
+5. **Clear** removes old suggestions. After each move, set the turn and scan again. Reframe if the board moves. Rotating the screen can end the session. Tap **Stop** or use the system screen-sharing control to finish.
+
+**Privacy:** Screen-sharing permission stays active during the session. The app attaches an image reader only for a scan. The frame may contain sensitive information outside the board. The app copies the selected region, processes it in memory and does not save screenshots. The manifest requests no network or accessibility permissions. Notifications, protected windows, overlay restrictions, device policies and custom themes can interfere. Stop sharing before switching to sensitive apps.
+
+**Limits:** This is an experimental APK. Android hardware testing is pending. Recognition can be wrong even when a position is legal. The Android overlay cannot identify the game mode. Use it only for permitted training or completed games. See [Chess.com Fair Play](https://www.chess.com/legal/fair-play) and [Lichess Fair Play](https://lichess.org/page/fair-play). Never request engine help against another player. iPhone and iPad users can use the web board; there is no cross-app iOS overlay.
+
+### Rebuild the APK
+
+The manual [Android workflow](.github/workflows/android.yml) runs Rust tests, builds the JNI library for both architectures, checks the upstream model digest, builds a debug APK and verifies the Android signature. Run it via **Actions → Android practice APK → Run workflow** in your own fork. The artifact is `android-test`. Signing credentials are not stored in this repository.
+
+## Desktop extensions
+
+Download the corresponding ZIP from [the test release](https://github.com/Candra261105/chess-arrows/releases/tag/v0.2.0-test) and extract it.
+
+- **Chrome, Edge, Opera:** open the extensions manager, enable developer mode, choose **Load unpacked** and select the folder containing `manifest.json`.
+- **Firefox desktop:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `manifest.json`. The unsigned test add-on is removed when Firefox restarts.
+
+Open [Chess.com Analysis](https://www.chess.com/analysis) or [Lichess Analysis](https://lichess.org/analysis), reload if necessary, choose **Turn** and press **Start arrows**. Change **Turn** manually when the player changes. Press **Stop** to clear the arrows. The extension reads piece positions on supported analysis pages, draws a click-through canvas and never plays moves. Its scripts do not run on ordinary play URLs.
+
+These integrations depend on the page structure. Chromium tests cover simulated boards for both sites, move ranking, turn selection, resizing, stopping and exclusion of play URLs. Live-site verification was blocked by an HTTP 403 challenge. Firefox is packaged but untested. Both the Android scanner and the extensions omit castling and en passant rights because the visible pieces alone do not establish that history. Use the web board with a complete FEN when those rights matter.
+
+Build packages with `python3 scripts/package.py` after building the web engine. Run `node scripts/extension.cjs` with Playwright and its Chromium browser installed. Output archives and unpacked directories are created under `target/`.
 
 ### How the web engine works
 
@@ -73,7 +106,7 @@ For browser tests, install Playwright locally (`npm install --no-save --package-
 
 ## Linux training overlay
 
-The optional desktop tool captures the selected browser window through Rust and X11 Composite. Python, GTK and OpenCV recognize the board and draw click-through arrows. Frames are processed locally. Only start capture on a window you want analyzed.
+The optional desktop tool captures the selected window through Rust and X11 Composite. Python, GTK and OpenCV recognize the board and draw click-through arrows. Frames are processed locally. Only start capture on a window you want analyzed. For a native training app, enable **Include other X11 windows** and explicitly select the appropriate window. This can list unrelated apps too.
 
 On Debian-based desktops, the system packages include `python3-venv`, `python3-gi`, `python3-gi-cairo`, `gir1.2-gtk-3.0`, `gir1.2-wnck-3.0` and `stockfish`. With those installed, run from the repository root:
 
@@ -95,4 +128,5 @@ Adjust the Stockfish path if necessary. Choose a browser window containing an un
 
 - Chess Arrows is distributed under [GPL-3.0-or-later](LICENSE). The Rust rules library [shakmaty](https://github.com/niklasf/shakmaty) is GPL-3.0-or-later.
 - The Linux integration builds on [Thomas De Groote's OpenCV Stockfish Chess Assistant](https://github.com/thomas-degroote/macOS-menubar-stockfish-chess-assistant) ([MIT notice](linux/UPSTREAM-LICENSE)). It also uses [python-chess](https://github.com/niklasf/python-chess), OpenCV, GTK and x11rb.
-- [Stockfish](https://stockfishchess.org/) is a separate GPL engine. The executable, vision model and opening books are not bundled here.
+- [Stockfish](https://stockfishchess.org/) is a separate GPL engine. Its executable and opening books are not bundled here.
+- The Android build embeds the [upstream piece classifier](https://github.com/thomas-degroote/macOS-menubar-stockfish-chess-assistant/tree/eda2432e323c73f73929050437cc1c3c0b7b998e/models) with its MIT notice. It runs through [Microsoft ONNX Runtime 1.21.0](https://github.com/microsoft/onnxruntime/tree/v1.21.0) ([MIT license](https://github.com/microsoft/onnxruntime/blob/v1.21.0/LICENSE)).
