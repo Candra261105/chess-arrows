@@ -1,6 +1,6 @@
 # Chess Arrows
 
-**[Open the analysis board](https://candra261105.github.io/chess-arrows/)** · [Download test packages](https://github.com/Candra261105/chess-arrows/releases/tag/v0.2.0-test) · [Android](#android-practice-overlay) · [Desktop extensions](#desktop-extensions) · [Linux](#linux-training-overlay)
+**[Open the analysis board](https://candra261105.github.io/chess-arrows/)** · [Android APK](https://github.com/Candra261105/chess-arrows/releases/tag/v0.2.1-test) · [Desktop extensions](#desktop-extensions) · [Linux](#linux-training-overlay)
 
 Chess Arrows shows three ways to play the same turn. Follow a numbered arrow, try the move, then undo it to explore another line. The board works with a mouse, a touchscreen or a keyboard.
 
@@ -42,7 +42,7 @@ White has several ways to give mate. Play one, check the result and use **Undo**
 | --- | --- | --- |
 | [Browser](https://candra261105.github.io/chess-arrows/) | A modern browser with WebAssembly and Web Workers on Android, iPhone, iPad, Linux, macOS or Windows | Rust engine on the device |
 | Linux training overlay | Composited X11 desktop, compatible browser and local dependencies below | Stockfish MultiPV |
-| Android test APK | Android 11+ on arm64-v8a or x86_64, permission to draw over apps and share the entire display | On-demand recognition of a manually framed 2D board, local Rust engine |
+| Android test APK | Android 11+ on arm64-v8a or x86_64, permission to draw over apps and share the entire display | Automatic 2D board detection with optional manual framing, local Rust engine |
 | Desktop test extensions | Chromium developer mode or temporary Firefox add-on | DOM adapters for supported analysis boards, local WebAssembly |
 | Command line | Rust toolchain | Same search as the browser, JSON output |
 
@@ -50,15 +50,15 @@ The web app uses its own board. It does not request screen access or send positi
 
 ## Android practice overlay
 
-Download `Chess-Arrows-test.apk` from [the test release](https://github.com/Candra261105/chess-arrows/releases/tag/v0.2.0-test). Verify the SHA-256 digest before installing. This is a development build with a temporary signing key. Replacing it with a different build may require uninstalling it first. Only allow installation from a trusted source and turn that permission off again afterwards.
+Download `Chess-Arrows-test.apk` from [the Android test release](https://github.com/Candra261105/chess-arrows/releases/tag/v0.2.1-test). Verify the SHA-256 digest before installing. This is a development build with a temporary signing key. Replacing it with a different build may require uninstalling it first. Only allow installation from a trusted source and turn that permission off again afterwards.
 
-1. Open **Chess Arrows → Start practice**. Allow display over other apps. Return and press **Start practice** again. Approve **entire screen** sharing.
-2. Open an unobstructed 2D training board. Move the floating controls away from the board by dragging the grip.
-3. Tap **Frame**. Touch the top left and bottom right edges of the 64 squares, excluding labels and margins. During framing the overlay receives the next two taps. Tap **Frame** again to cancel.
-4. Set **Bottom** for board orientation and **Turn** for the side to analyze. Tap **Scan**. Compare the numbered arrows with the move coordinates on the toolbar.
-5. **Clear** removes old suggestions. After each move, set the turn and scan again. Reframe if the board moves. Rotating the screen can end the session. Tap **Stop** or use the system screen-sharing control to finish.
+1. Have an unobstructed 2D practice board ready. Open **Chess Arrows → Start Auto**. Allow display over other apps. Return and press **Start Auto** again if needed. Approve **entire screen** sharing.
+2. Bring the practice board to the foreground. Auto searches for an alternating 8×8 grid up to ten times, stopping once a board is detected. Drag the grip to move the floating controls.
+3. Check **Bottom** and **Turn**. Both default to White. Correct them if needed and tap **Scan**. The app does not infer whose turn it is. Scan again after a move or when the board moves. **Clear** removes the arrows and cancels pending retries.
+4. If detection fails, tap **Frame** and mark the top left and bottom right edges of the 64 squares. Tap **Scan**. To return to automatic framing, tap **Frame** twice without touching the board.
+5. Tap **Stop** or use Android’s screen-sharing control to finish. Rotating the screen can end the session.
 
-**Privacy:** Screen-sharing permission stays active during the session. The app attaches an image reader only for a scan. The frame may contain sensitive information outside the board. The app copies the selected region, processes it in memory and does not save screenshots. The manifest requests no network or accessibility permissions. Notifications, protected windows, overlay restrictions, device policies and custom themes can interfere. Stop sharing before switching to sensitive apps.
+**Privacy:** Start Auto samples the entire display while searching. Choose **Manual · scan on tap** if you prefer to request each scan yourself. Screen-sharing permission stays active during the session. Each frame may contain sensitive information outside the board. The app processes images in memory and does not save screenshots. The manifest requests no network or accessibility permissions. Notifications, protected windows, overlay restrictions, device policies and custom themes can interfere. Stop sharing before switching to sensitive apps.
 
 **Limits:** This is an experimental APK. Android hardware testing is pending. Recognition can be wrong even when a position is legal. The Android overlay cannot identify the game mode. Use it only for permitted training or completed games. See [Chess.com Fair Play](https://www.chess.com/legal/fair-play) and [Lichess Fair Play](https://lichess.org/page/fair-play). Never request engine help against another player. iPhone and iPad users can use the web board; there is no cross-app iOS overlay.
 
