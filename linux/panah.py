@@ -227,6 +227,8 @@ class Arrow(Gtk.Window):
         return True
 
     def draw_move(self, cr, start, end, s, index):
+        # Cairo keeps the previous label's current point across save/restore.
+        cr.new_path()
         (x,y),(u,v) = start,end
         cr.translate(x,y)
         cr.rotate(math.atan2(v-y,u-x))
