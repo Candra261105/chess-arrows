@@ -75,7 +75,9 @@ Download the corresponding ZIP from [the test release](https://github.com/Candra
 
 Open [Chess.com Analysis](https://www.chess.com/analysis) or [Lichess Analysis](https://lichess.org/analysis), reload if necessary, choose **Turn** and press **Start arrows**. Change **Turn** manually when the player changes. Press **Stop** to clear the arrows. The extension reads piece positions on supported analysis pages, draws a click-through canvas and never plays moves. Its scripts do not run on ordinary play URLs.
 
-These integrations depend on the page structure. Chromium tests cover simulated boards for both sites, move ranking, turn selection, resizing, stopping and exclusion of play URLs. Live-site verification was blocked by an HTTP 403 challenge. Firefox is packaged but untested. Both the Android scanner and the extensions omit castling and en passant rights because the visible pieces alone do not establish that history. Use the web board with a complete FEN when those rights matter.
+On Linux, the Chromium extension displayed three arrows on the official Chess.com and Lichess analysis boards. The temporary Firefox add-on displayed three arrows on Lichess. The Opera screenshot shows the separate Linux X11 overlay. These checks cover the starting position, and site layout changes can affect recognition. Automated Chromium tests also cover turn selection, resizing, stopping and exclusion of play URLs on simulated boards.
+
+Both the Android scanner and the extensions omit castling and en passant rights because the visible pieces alone do not establish that history. Use the web board with a complete FEN when those rights matter.
 
 Build packages with `python3 scripts/package.py` after building the web engine. Run `node scripts/extension.cjs` with Playwright and its Chromium browser installed. Output archives and unpacked directories are created under `target/`.
 
