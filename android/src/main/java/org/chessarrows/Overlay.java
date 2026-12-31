@@ -25,15 +25,17 @@ public class Overlay extends Service {
     private TextView status;
     private Layer layer;
     private Rect screen, board;
-    private boolean flipped, black, busy, stopped;
+    private boolean busy, stopped;
+    private PanelState panel;
+    private LinearLayout extra;
+    private Button scanButton, turnButton;
     private int generation;
-    private int attempts;
     private boolean manualFrame;
     private final Runnable findNext=()->{
-        if(!stopped && attempts>0 && !busy){attempts--;scan();}
+        if(!stopped && panel.attempts>0 && !busy){panel.attempts--;scan();}
     };
     private void cancelSearch(){
-        attempts=0;
+        panel.attempts=0;
         main.removeCallbacks(findNext);
     }
     private final int flags = FLAG_NOT_FOCUSABLE | FLAG_LAYOUT_IN_SCREEN | FLAG_LAYOUT_NO_LIMITS;
@@ -63,9 +65,10 @@ public class Overlay extends Service {
             display=projection.createVirtualDisplay("Practice board",screen.width(),screen.height(),
                 getResources().getDisplayMetrics().densityDpi,DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,null,null,main);
             if(display==null) throw new IllegalStateException();
+            panel=new PanelState(i.getBooleanExtra("bottom",false),
+                i.getBooleanExtra("turn",false),i.getBooleanExtra("auto",false));
             initTools();
-            if(i.getBooleanExtra("auto",false)){
-                attempts=10;
+            if(panel.attempts>0){
                 message("Auto · looking for board");
                 main.postDelayed(findNext,1400);
             }
@@ -88,68 +91,103 @@ public class Overlay extends Service {
         tools.setBackgroundColor(0xf512171b);
         status=new TextView(this);
         status.setTextColor(0xffadf27b);
-        status.setPadding(18,14,18,14);
+        status.setPadding(dp(10),dp(4),dp(10),dp(4));
+        status.setMinHeight(dp(44));
+        status.setGravity(Gravity.CENTER_VERTICAL);
+        status.setMaxWidth(Math.min(screen.width(),dp(265)));
+        extra=new LinearLayout(this);
+        extra.setVisibility(View.GONE);
+        status.setOnClickListener(v->{
+            if(!busy && !framing()){
+                extra.setVisibility(extra.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);
+                status.setStateDescription(extra.getVisibility()==View.VISIBLE?"Expanded":"Collapsed");
+            }
+        });
         status.setOnTouchListener(new View.OnTouchListener(){
             int dx,dy;
+            float x,y;
+            boolean moved;
             public boolean onTouch(View v, MotionEvent e) {
                 if(e.getAction()==MotionEvent.ACTION_DOWN) {
+                    x=e.getRawX();y=e.getRawY();moved=false;
                     dx=bar.x-(int)e.getRawX(); dy=bar.y-(int)e.getRawY();
                 } else if(e.getAction()==MotionEvent.ACTION_MOVE){
+                    if(!moved && Math.hypot(e.getRawX()-x,e.getRawY()-y)<ViewConfiguration.get(v.getContext()).getScaledTouchSlop())return true;
+                    moved=true;
                     bar.x=Math.max(0,Math.min(screen.width()-tools.getWidth(),(int)e.getRawX()+dx));
                     bar.y=Math.max(0,Math.min(screen.height()-tools.getHeight()-90,(int)e.getRawY()+dy));
                     wm.updateViewLayout(tools,bar);
-                }
+                } else if(e.getAction()==MotionEvent.ACTION_UP && !moved)v.performClick();
                 return true;
             }
         });
         tools.addView(status);
         LinearLayout row=new LinearLayout(this);
         tools.addView(row);
-        button(row,"Frame",v->{
+        scanButton=button(row,"Scan",v->{
             if(busy)return;
             cancelSearch();
+            if(framing()){endFrame();clear();}else scan();
+        });
+        turnButton=button(row,panel.label(),v->{
+            if(!panel.changeTurn(busy,framing()))return;
+            cancelSearch();
+            turnButton.setText(panel.label());
+            scan();
+        });
+        button(row,"Stop",v->stopSelf());
+        tools.addView(extra);
+        button(extra,"Frame",v->{
+            if(busy)return;
+            cancelSearch();
+            extra.setVisibility(View.GONE);
             manualFrame=false;
             board=null;
             layer.first=null;
             layer.moves=null;
             layer.invalidate();
-            boolean picking=(surface.flags&FLAG_NOT_TOUCHABLE)!=0;
-            surface.flags=picking?flags:flags|FLAG_NOT_TOUCHABLE;
+            surface.flags=flags;
             wm.updateViewLayout(layer,surface);
-            message(picking?"Tap top left · Frame cancels":"Auto frame · tap Scan");
+            scanButton.setText("Cancel");
+            turnButton.setEnabled(false);
+            message("Tap top left");
         });
-        button(row,"Scan",v->{if(!busy){cancelSearch();scan();}});
-        button(row,"Clear",v->{cancelSearch();if(!busy)clear();});
-        button(row,"Stop",v->stopSelf());
-        LinearLayout side=new LinearLayout(this);
-        tools.addView(side);
-        button(side,"Bottom: White",v->{
+        button(extra,"Clear",v->{
             if(busy)return;
-            flipped=!flipped;
-            ((Button)v).setText(flipped?"Bottom: Black":"Bottom: White");
-            clear();
-        });
-        button(side,"Turn: White",v->{
-            if(busy)return;
-            black=!black;
-            ((Button)v).setText(black?"Turn: Black":"Turn: White");
+            cancelSearch();
+            extra.setVisibility(View.GONE);
             clear();
         });
         wm.addView(tools,bar);
         message("Practice · tap Scan");
     }
-    private void button(LinearLayout row,String text,View.OnClickListener listener) {
+    private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
+    private boolean framing(){return (surface.flags&FLAG_NOT_TOUCHABLE)==0;}
+    private void endFrame(){
+        layer.first=null;
+        surface.flags=flags|FLAG_NOT_TOUCHABLE;
+        wm.updateViewLayout(layer,surface);
+        scanButton.setText("Scan");
+        turnButton.setEnabled(true);
+    }
+    private Button button(LinearLayout row,String text,View.OnClickListener listener) {
         Button b=new Button(this);
         b.setText(text);
         b.setAllCaps(false);
         b.setTextSize(13);
-        b.setMinWidth(0);
-        b.setMinimumWidth(0);
-        b.setPadding(14,0,14,0);
+        b.setMinWidth(dp(54));
+        b.setMinimumWidth(dp(54));
+        b.setMinimumHeight(dp(48));
+        b.setPadding(dp(7),0,dp(7),0);
         b.setOnClickListener(listener);
         row.addView(b);
+        return b;
     }
-    private void message(String text){status.setText("⠿  "+text);}
+    private void message(String text){
+        status.setText("⠿  "+text+(framing()?"":"  ⋯"));
+        status.setContentDescription(text+(framing()?"":". Tap for Frame and Clear. Drag to move."));
+        status.setStateDescription(extra.getVisibility()==View.VISIBLE?"Expanded":"Collapsed");
+    }
     private void clear(){
         layer.moves=null; layer.invalidate();
         message("Ready · tap Scan");
@@ -157,6 +195,7 @@ public class Overlay extends Service {
     private void scan(){
         if(busy || stopped || (surface.flags&FLAG_NOT_TOUCHABLE)==0)return;
         busy=true;
+        extra.setVisibility(View.GONE);
         clear();
         int token=++generation;
         tools.setVisibility(View.INVISIBLE);
@@ -188,7 +227,7 @@ public class Overlay extends Service {
         try{display.setSurface(null);}catch(RuntimeException ignored){}
         tools.setVisibility(View.VISIBLE);
         message("Looking for board…");
-        boolean orientation=flipped, side=black;
+        boolean orientation=panel.flipped, side=panel.black;
         Rect fixed=manualFrame?board:null;
         jobs.execute(()->{
         Bitmap crop=null;
@@ -203,7 +242,7 @@ public class Overlay extends Service {
                 if(found==null){
                     main.post(()->{
                         if(stopped||token!=generation)return;
-                        boolean retry=attempts>0;
+                        boolean retry=panel.attempts>0;
                         finishScan(token,null,retry?"Auto · looking for board":"No board · Scan or Frame");
                         if(retry)main.postDelayed(findNext,1700);
                     });
@@ -274,16 +313,14 @@ public class Overlay extends Service {
             }
             board=new Rect(first.x,first.y,x,y);
             manualFrame=true;
-            first=null;
-            surface.flags=flags|FLAG_NOT_TOUCHABLE;
-            wm.updateViewLayout(this,surface);
+            endFrame();
             clear();
             return true;
         }
         private PointF point(String m,int i){
             int x=m.charAt(i)-'a',y='8'-m.charAt(i+1);
-            return new PointF(board.left+board.width()*((flipped?7-x:x)+.5f)/8,
-                board.top+board.height()*((flipped?7-y:y)+.5f)/8);
+            return new PointF(board.left+board.width()*((panel.flipped?7-x:x)+.5f)/8,
+                board.top+board.height()*((panel.flipped?7-y:y)+.5f)/8);
         }
         @Override protected void onDraw(Canvas c){
             int[] origin=new int[2];getLocationOnScreen(origin);

@@ -11,8 +11,21 @@ import android.view.*;
 import android.widget.*;
 
 public class Main extends Activity {
+    private SharedPreferences prefs;
+    private Switch setting(String key, String text, boolean initial) {
+        Switch s = new Switch(this);
+        s.setText(text);
+        s.setTextColor(Color.WHITE);
+        s.setTextSize(16);
+        s.setMinHeight((int)(54 * getResources().getDisplayMetrics().density));
+        s.setChecked(prefs.getBoolean(key, initial));
+        s.setOnCheckedChangeListener((v,on) -> prefs.edit().putBoolean(key,on).apply());
+        return s;
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        prefs = getSharedPreferences("practice", MODE_PRIVATE);
         int pad = (int)(24 * getResources().getDisplayMetrics().density);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
@@ -26,14 +39,20 @@ public class Main extends Activity {
         TextView guide = new TextView(this);
         guide.setTextSize(17);
         guide.setTextColor(Color.WHITE);
-        guide.setText("\nSolo practice only · Never use against people.\n\nAllow display over apps, return here and share the entire screen. Open your 2D practice board.\n\nStart Auto checks the full screen up to 10 times until a board is found. Manual waits for Scan. Both modes find the board for you.\n\nCheck Bottom and Turn. Tap Scan for the next position. Use Frame only if detection fails. Drag the grip to move the toolbar.\n\nScreen images may include private content. Processing stays in memory on this device. Stop sharing when finished.\n");
+        guide.setText("\nSolo practice only. Never use against people.\n\nSet up your next session. Leave both color switches off for White.\n");
         page.addView(guide);
+        page.addView(setting("bottom","Black at the bottom",false));
+        page.addView(setting("turn","Black moves first in this position",false));
+        page.addView(setting("auto","Find board on start",false));
+        TextView privacy = new TextView(this);
+        privacy.setTextColor(0xffcbd3d5);
+        privacy.setTextSize(15);
+        privacy.setText("\nShare the entire screen, then open your practice board. Auto checks up to 10 frames. With Auto off, tap Scan to begin.\n\nFrames can include private content. Analysis stays on this device. Stop sharing before opening other apps.\n");
+        page.addView(privacy);
         Button start = new Button(this);
-        start.setText("Start Auto");
+        start.setText("Start practice overlay");
         start.setBackgroundColor(0xffadf27b);
         start.setTextColor(Color.BLACK);
-        Button manual = new Button(this);
-        manual.setText("Manual · scan on tap");
         View.OnClickListener launch = v -> {
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -45,16 +64,18 @@ public class Main extends Activity {
             Intent share = Build.VERSION.SDK_INT >= 34
                 ? manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
                 : manager.createScreenCaptureIntent();
-            startActivityForResult(share, v==start?43:42);
+            startActivityForResult(share, 42);
         };
         start.setOnClickListener(launch);
-        manual.setOnClickListener(launch);
         page.addView(start);
-        page.addView(manual);
         Button stop = new Button(this);
         stop.setText("Stop sharing");
         stop.setOnClickListener(v -> stopService(new Intent(this, Overlay.class)));
         page.addView(stop);
+        TextView help = new TextView(this);
+        help.setTextColor(0xffcbd3d5);
+        help.setText("\nScan refreshes the same turn. Turn switches sides and scans. Tap the status for Frame or Clear. Drag it to move the panel.");
+        page.addView(help);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(page);
         setContentView(scroll);
@@ -62,8 +83,11 @@ public class Main extends Activity {
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
-        if ((code == 42 || code == 43) && result == RESULT_OK && data != null) {
-            startForegroundService(new Intent(this, Overlay.class).putExtra("grant", data).putExtra("auto",code==43));
+        if (code == 42 && result == RESULT_OK && data != null) {
+            startForegroundService(new Intent(this, Overlay.class).putExtra("grant", data)
+                .putExtra("auto",prefs.getBoolean("auto",false))
+                .putExtra("bottom",prefs.getBoolean("bottom",false))
+                .putExtra("turn",prefs.getBoolean("turn",false)));
             moveTaskToBack(true);
         }
     }

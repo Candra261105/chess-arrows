@@ -19,6 +19,8 @@ jobs:
           packages: 'platform-tools'
       - name: Prepare Android and Rust
         run: |
+          javac -d "$RUNNER_TEMP" android/src/main/java/org/chessarrows/PanelState.java scripts/PanelTest.java
+          java -ea -cp "$RUNNER_TEMP" org.chessarrows.PanelTest
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018'
           rustup target add aarch64-linux-android x86_64-linux-android
           cargo test --release --workspace --locked
