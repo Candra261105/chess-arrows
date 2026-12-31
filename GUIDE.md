@@ -36,6 +36,20 @@ White has several ways to give mate. Play one, check the result and use **Undo**
 
 <br clear="right">
 
+## Solo practice
+
+Switch on **Practice** on the standalone web board. You take the side to move. To play Black, make White’s first move in analysis, then turn on Practice. **Flip** puts Black at the bottom. You can also load a FEN before you start.
+
+Open **Intermediate · Balanced** to change your opponent. The five levels run from Beginner to Expert. At lower levels the computer is more likely to overlook a tactic or leave a piece undefended. All levels use the same short search. The labels have no Elo rating.
+
+Balanced uses the engine scores alone. Aggressive favors checks and captures. Defensive favors castling and the highest-ranked move. Creative gives extra weight to alternative knight and bishop moves. Your browser remembers the two settings if local storage is available.
+
+**Undo** takes back your move and the reply. **Redo** restores the same reply. **Reset** starts a fresh game as White and clears practice history. When the game ends or you switch Practice off, the review highlights the biggest gap between a played move and the engine’s first choice. The scores are estimates. In analysis, **Undo** steps back one move at a time.
+
+For offline play, first open the board online and let it load. Reopen the same address in the same browser. If the board fails to load offline, reconnect and refresh. Private browsing or clearing site data can remove the cached files. Reloading starts a new analysis session.
+
+Practice runs only on this board. It never plays moves on another site.
+
 ## Where it runs
 
 | Version | Requirements | Analysis |

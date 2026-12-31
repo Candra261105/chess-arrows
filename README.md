@@ -1,8 +1,16 @@
 # Chess Arrows
 
-Compare up to three moves for the same turn. Chess Arrows ranks them on your device for solo practice and post-game review.
+Play against the computer on your own board or compare three moves for the same turn. Chess Arrows runs on your device.
 
 **[Open the web board](https://candra261105.github.io/chess-arrows/)** · [Download Android APK](https://github.com/Candra261105/chess-arrows/releases/download/v0.2.1-test/Chess-Arrows-test.apk) · [All downloads](https://github.com/Candra261105/chess-arrows/releases) · [Setup guide](GUIDE.md)
+
+## Practice against the computer
+
+[Open the web board](https://candra261105.github.io/chess-arrows/) and switch on **Practice**. The arrows disappear. Play **e4** and the computer replies. **Undo** takes back both moves so you can try **d4** instead.
+
+[![Chess Arrows in Practice mode after White plays e4 and the computer replies. The outlined squares show the computer’s last move.](docs/screenshots/practice.png)](https://candra261105.github.io/chess-arrows/)
+
+Tap **Intermediate · Balanced** to change the level or style. Switch Practice off to see a short review and bring back the arrows. [Playing as Black, offline use and settings](GUIDE.md#solo-practice)
 
 ## Linux overlay on Chess.com
 

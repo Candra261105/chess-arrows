@@ -1,6 +1,75 @@
 * {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
+#practice {
+  padding: 0 12px;
+  border-radius: 24px;
+}
+#practice::after {
+  content: "";
+  width: 36px;
+  height: 20px;
+  border-radius: 12px;
+  background: radial-gradient(
+      circle at 10px center,
+      #12171b 6px,
+      transparent 7px
+    )
+    #acb9bc;
+}
+#practice[aria-checked="true"] {
+  color: #adf27b;
+  border-color: currentColor;
+}
+#practice[aria-checked="true"]::after {
+  background: radial-gradient(
+      circle at 26px center,
+      #12171b 6px,
+      transparent 7px
+    )
+    #adf27b;
+}
+#round,
+#review {
+  background: #21292e;
+  padding: 16px;
+  border-radius: 10px;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+#review {
+  border-left: 3px solid #adf27b;
+  font-size: 14px;
+}
+#preferences summary {
+  color: #adf27b;
+  min-height: 44px;
+}
+#preferences label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 6px 0;
+}
+select {
+  font: inherit;
+  color: inherit;
+  background: #21292e;
+  border: 1px solid #607178;
+  border-radius: 8px;
+  padding: 10px;
+  min-height: 44px;
+  width: 68%;
+}
+footer {
+  margin-top: 14px;
+}
+.sq.last {
+  box-shadow: inset 0 0 0 4px #365222;
+}
 body {
   margin: auto;
   background: #12171b;

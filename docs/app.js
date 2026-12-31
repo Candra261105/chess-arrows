@@ -22,19 +22,144 @@ let pos,
 const past = [],
   future = [],
   worker = new Worker("worker.js");
+const toggle = $("#practice"),
+  level = $("#level"),
+  style = $("#style");
+let practice = false,
+  pending,
+  review = "";
+const rounds = [],
+  undone = [];
+for (const input of [level, style]) {
+  const key = `chess-arrows:${input.id}`;
+  try {
+    const saved = localStorage.getItem(key);
+    if ([...input.options].some((o) => o.value === saved)) input.value = saved;
+  } catch {
+    /* Storage is optional. */
+  }
+  input.onchange = () => {
+    try {
+      localStorage.setItem(key, input.value);
+    } catch {}
+    draw();
+  };
+}
+
+function reply(moves) {
+  // Each level uses the same search. Lower levels consider wider score gaps.
+  const temperature = [165, 90, 43, 20, 7][level.selectedIndex];
+  const best = moves[0].score;
+  const weights = moves.map(({ san, score }, i) => {
+    let bias = 1;
+    if (style.value === "Aggressive" && /[x+#]/.test(san)) bias = 4;
+    if (style.value === "Defensive")
+      bias = san.startsWith("O-O") ? 6 : i === 0 ? 3 : 1;
+    if (style.value === "Creative" && i > 0 && /^[NB]/.test(san)) bias = 4;
+    return bias * Math.exp((score - best) / temperature);
+  });
+  let pick = Math.random() * weights.reduce((a, b) => a + b, 0);
+  return moves[weights.findIndex((w) => (pick -= w) <= 0)] || moves[0];
+}
+
+function summarize() {
+  const notes = rounds.flatMap((r) => r.notes);
+  if (!notes.length) return "";
+  const biggest = notes.reduce((a, b) => (a.loss >= b.loss ? a : b));
+  const { who, move, best, loss } = biggest;
+  const title = `Practice review · ${rounds.length} ${rounds.length === 1 ? "turn" : "turns"}`;
+  if (notes.length === 1 && move.san.endsWith("#"))
+    return `${title}\nYou found the mate with ${move.san}.`;
+  if (loss < 30)
+    return `${title}\nEvery move was within 0.30 pawns of the engine’s first choice.`;
+  const why =
+    best.score > 29000
+      ? best.san.endsWith("#")
+        ? "would have ended the game immediately"
+        : "kept a forced mate"
+      : move.score < -29000 && best.score >= -29000
+        ? "avoided a forced mate"
+        : `scored about ${(loss / 100).toFixed(1)} pawns higher in the short search`;
+  const tactic = best.san.includes("x")
+    ? "The capture"
+    : best.san.includes("+")
+      ? "The check"
+      : "The alternative";
+  return `${title}\nTurn ${biggest.turn}: ${who} played ${move.san}. ${tactic} ${best.san} ${why}.`;
+}
+function note(before, uci, who) {
+  const move = before.moves.find((m) => m.uci === uci),
+    best = before.moves[0];
+  return {
+    who,
+    move,
+    best,
+    loss: best.score - move.score,
+    turn: rounds.length + 1,
+  };
+}
+function show(position) {
+  pos = position;
+  selected = "";
+  drag = null;
+  $("#fen").value = pos.fen;
+  draw();
+}
+toggle.onclick = () => {
+  if (busy || !pos) return;
+  review = practice ? summarize() : "";
+  if (practice) {
+    for (const r of rounds)
+      past.push(r.before, ...(r.middle ? [r.middle] : []));
+    if (rounds.length) future.length = 0;
+  }
+  rounds.length = undone.length = 0;
+  practice = !practice;
+  toggle.setAttribute("aria-checked", String(practice));
+  show(pos);
+};
 function ask(fen, move = "", kind = "play") {
   if (busy) return;
+  if (practice && move && kind === "play") {
+    pending = { before: pos, notes: [note(pos, move, "You")] };
+  }
   busy = true;
+  toggle.disabled = level.disabled = style.disabled = true;
   mode = kind;
-  $("#status").textContent = "Analyzing…";
-  worker.postMessage(fen + "\n" + move);
+  $("#status").textContent =
+    practice && move ? "Computer thinking…" : "Analyzing…";
+  worker.postMessage(fen + "\n" + move + "\npractice");
 }
 worker.onmessage = ({ data }) => {
   busy = false;
-  if (data.error) {
-    $("#status").textContent = data.error;
+  toggle.disabled = level.disabled = style.disabled = false;
+  if (data.error || !data.moves) {
+    if (pending) show(pending.before);
+    pending = null;
+    toggle.disabled = !pos;
+    $("#status").textContent =
+      data.error || "Engine update needed. Reload this page.";
     return;
   }
+  if (practice) {
+    if (mode === "reset") {
+      past.length = future.length = 0;
+      rounds.length = undone.length = 0;
+    } else {
+      if (mode === "play" && !data.state) {
+        const move = reply(data.moves);
+        pending.middle = data;
+        pending.notes.push(note(data, move.uci, "Computer"));
+        show(data);
+        return ask(data.fen, move.uci, "reply");
+      }
+      rounds.push({ ...pending, after: data });
+      pending = null;
+      undone.length = 0;
+    }
+    return show(data);
+  }
+  review = "";
   if (mode === "undo") {
     future.push(pos);
     past.pop();
@@ -45,10 +170,7 @@ worker.onmessage = ({ data }) => {
     past.push(pos);
     future.length = 0;
   }
-  pos = data;
-  selected = "";
-  $("#fen").value = pos.fen;
-  draw();
+  show(data);
 };
 worker.onerror = () => {
   $("#status").textContent = "Engine unavailable. Reload to retry.";
@@ -89,6 +211,7 @@ function draw() {
     (turn === "w" ? "White" : "Black") +
     " to move" +
     (pos.check ? " · Check" : "");
+  const last = rounds.at(-1)?.notes.at(-1).move.uci;
   cells.forEach((b, i) => {
     const s = square(index(i)),
       c = pieces[index(i)];
@@ -110,19 +233,40 @@ function draw() {
       (i < 56 ? "" : `<small>${s[0]}</small>`);
     b.classList.toggle("sel", selected === s);
     b.classList.toggle(
+      "last",
+      practice && !!last && [last.slice(0, 2), last.slice(2, 4)].includes(s),
+    );
+    b.classList.toggle(
       "legal",
       !!selected && pos.legal.some((m) => m.startsWith(selected + s)),
     );
   });
-  $("#undo").disabled = !past.length;
-  $("#redo").disabled = !future.length;
-  $("#arrows").innerHTML = selected
-    ? ""
-    : pos.top
-        .map((m, i) => arrow(m.uci, i))
-        .reverse()
-        .join("");
+  $("#undo").disabled = !(practice ? rounds : past).length;
+  $("#redo").disabled = !(practice ? undone : future).length;
+  $("form").hidden = $("#help").hidden = practice;
+  $("#training").hidden = !practice;
+  $(".tag").textContent = practice ? "SOLO PRACTICE" : "POSITION ANALYSIS";
+  $("h2").textContent = practice ? pos.state || "Your move" : "Candidate moves";
+  $("#review").textContent = practice && pos.state ? summarize() : review;
+  $("#review").hidden = !$("#review").textContent;
+  $("#arrows").innerHTML =
+    selected || practice
+      ? ""
+      : pos.top
+          .map((m, i) => arrow(m.uci, i))
+          .reverse()
+          .join("");
   $("#options").replaceChildren();
+  if (practice) {
+    const notes = rounds.at(-1)?.notes;
+    $("#round").textContent = notes
+      ? notes.map((n) => `${n.who}   ${n.move.san}`).join("    ·    ")
+      : `You play ${turn === "w" ? "White" : "Black"}. The computer replies after each move.`;
+    $("#preferences summary").textContent = `${level.value} · ${style.value}`;
+    $("#status").textContent =
+      pos.state || "Switch off Practice to review your moves.";
+    return;
+  }
   pos.top.forEach(({ san, uci, score }, i) => {
     const b = document.createElement("button");
     const label =
@@ -138,7 +282,7 @@ function draw() {
     pos.state || "Select a move to play it on the board.";
 }
 function choose(s) {
-  if (!pos || busy) return;
+  if (!pos || busy || (practice && pos.state)) return;
   const moves = selected
     ? pos.legal.filter((m) => m.startsWith(selected + s))
     : [];
@@ -195,13 +339,21 @@ grid.onpointerup = (e) => {
   draw();
   choose(s);
 };
-$("#undo").onclick = () => past.length && ask(past.at(-1).fen, "", "undo");
-$("#redo").onclick = () => future.length && ask(future.at(-1).fen, "", "redo");
+function historyStep(back) {
+  if (busy) return;
+  if (!practice)
+    return ask((back ? past : future).at(-1).fen, "", back ? "undo" : "redo");
+  const round = (back ? rounds : undone).pop();
+  (back ? undone : rounds).push(round);
+  show(back ? round.before : round.after);
+}
+$("#undo").onclick = () => historyStep(true);
+$("#redo").onclick = () => historyStep(false);
 $("#flip").onclick = () => {
   flipped = !flipped;
   draw();
 };
-$("#reset").onclick = () => ask(start);
+$("#reset").onclick = () => ask(start, "", "reset");
 $("form").onsubmit = (e) => {
   e.preventDefault();
   ask($("#fen").value.trim().replace(/\s+/g, " "));
@@ -218,3 +370,8 @@ $("#copy").onclick = async () => {
   }
 };
 ask(start);
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./offline.js").catch(() => {
+    console.warn("Offline cache unavailable.");
+  });
+}

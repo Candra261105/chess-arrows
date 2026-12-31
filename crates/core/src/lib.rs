@@ -76,6 +76,10 @@ fn search(p: &Chess, depth: u8, ply: i32, mut alpha: i32, beta: i32) -> i32 {
 }
 
 fn analyse(fen: &str, action: &str) -> Result<Value, &'static str> {
+    let (action, full) = match action.strip_suffix("\npractice") {
+        Some(m) => (m, true),
+        None => (action, false),
+    };
     let mut p: Chess = fen
         .parse::<Fen>()
         .map_err(|_| "Invalid FEN syntax.")?
@@ -112,10 +116,25 @@ fn analyse(fen: &str, action: &str) -> Result<Value, &'static str> {
         }
     }
     ranked.sort_by_key(|&(s, _)| -s);
-    let top=ranked.into_iter().take(3).map(|(score,m)|json!({"uci":uci(m),"san":SanPlus::from_move(p.clone(),m).to_string(),"score":score})).collect::<Vec<_>>();
-    Ok(
-        json!({"fen":Fen::from_position(&p,EnPassantMode::Legal).to_string(),"state":state,"check":p.is_check(),"legal":legal.into_iter().map(uci).collect::<Vec<_>>(),"top":top}),
-    )
+    let moves = ranked
+        .iter()
+        .take(if full { ranked.len() } else { 3 })
+        .map(|&(score, m)| {
+            json!({
+                "uci": uci(m), "san": SanPlus::from_move(p.clone(),m).to_string(), "score": score
+            })
+        })
+        .collect::<Vec<_>>();
+    let mut result = json!({
+        "fen": Fen::from_position(&p,EnPassantMode::Legal).to_string(),
+        "state": state, "check": p.is_check(),
+        "legal": legal.into_iter().map(uci).collect::<Vec<_>>(),
+        "top": &moves[..moves.len().min(3)]
+    });
+    if full {
+        result["moves"] = Value::Array(moves);
+    }
+    Ok(result)
 }
 pub fn run(request: &str) -> String {
     let (fen, m) = request.split_once('\n').unwrap_or((request, ""));
@@ -127,6 +146,18 @@ pub fn run(request: &str) -> String {
 mod tests {
     use super::*;
     const START: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    #[test]
+    fn practice_candidates() {
+        let normal = analyse(START, "").unwrap();
+        let full = analyse(START, "\npractice").unwrap();
+        assert!(normal.get("moves").is_none());
+        assert_eq!(full["top"], normal["top"]);
+        assert_eq!(full["moves"].as_array().unwrap().len(), 20);
+        assert_eq!(
+            analyse("7k/5Q2/6K1/8/8/8/8/8 w - - 0 1", "f7g7\npractice").unwrap()["moves"],
+            json!([])
+        );
+    }
     #[test]
     fn opening() {
         let a = analyse(START, "").unwrap();

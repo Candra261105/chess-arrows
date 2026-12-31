@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#12171b" />
-  <title>Chess Arrows · Analysis board</title>
+  <title>Chess Arrows · Analysis and practice</title>
   <link rel="stylesheet" href="style.css" />
   <script defer src="app.js"></script>
   <header>
@@ -12,7 +12,15 @@
         <path fill="#adf27b" d="M1 30 21 10H10l6-6h15v15l-6 6V14L9 30Z" /></svg
       >Chess Arrows
     </h1>
-    <a href="https://github.com/Candra261105/chess-arrows">Source code ↗</a>
+    <button
+      type="button"
+      role="switch"
+      aria-checked="false"
+      id="practice"
+      disabled
+    >
+      Practice
+    </button>
   </header>
   <main>
     <section aria-label="Chessboard">
@@ -30,8 +38,32 @@
         <span class="tag">POSITION ANALYSIS</span><span id="turn"></span>
       </div>
       <h2>Candidate moves</h2>
+      <div id="training" hidden>
+        <div id="round"></div>
+        <details id="preferences">
+          <summary>Opponent settings</summary>
+          <label
+            >Level<select id="level">
+              <option>Beginner</option>
+              <option>Casual</option>
+              <option selected>Intermediate</option>
+              <option>Advanced</option>
+              <option>Expert</option>
+            </select></label
+          >
+          <label
+            >Style<select id="style">
+              <option>Balanced</option>
+              <option>Aggressive</option>
+              <option>Defensive</option>
+              <option>Creative</option>
+            </select></label
+          >
+        </details>
+      </div>
       <div id="options"></div>
       <p role="status" id="status">Loading the Rust engine…</p>
+      <div id="review" hidden></div>
       <form>
         <label for="fen">Position (FEN)</label
         ><textarea
@@ -45,12 +77,16 @@
           ><button class="primary">Load position</button>
         </div>
       </form>
-      <details>
+      <details id="help">
         <summary>How to read the board</summary>
         Tap a piece and its destination, drag it, or play a candidate. Scores
         are in pawns for the side to move. M means forced mate. The arrows show
-        alternatives for this turn. Use for practice and post-game review.
+        alternatives for this turn. Switch on Practice to play against the
+        computer from this position.
       </details>
+      <footer>
+        <a href="https://github.com/Candra261105/chess-arrows">Source code ↗</a>
+      </footer>
     </aside>
   </main>
   <dialog>
