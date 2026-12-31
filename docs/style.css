@@ -197,7 +197,7 @@ summary:focus-visible {
 .sq i,
 .sq small {
   position: absolute;
-  font: 700 clamp(9px, 1vw, 13px) system-ui;
+  font: 700 clamp(12px, 1vw, 13px) system-ui;
   left: 4%;
   top: 1%;
 }
@@ -300,6 +300,7 @@ details {
 }
 summary {
   cursor: pointer;
+  min-height: 44px;
   padding: 10px 0;
 }
 dialog {

@@ -2,7 +2,7 @@
 
 Play against the computer on your own board or compare three moves for the same turn. Chess Arrows runs on your device.
 
-**[Open the web board](https://candra261105.github.io/chess-arrows/)** · [Download Android APK](https://github.com/Candra261105/chess-arrows/releases/download/v0.2.1-test/Chess-Arrows-test.apk) · [All downloads](https://github.com/Candra261105/chess-arrows/releases) · [Setup guide](GUIDE.md)
+**[Open the web board](https://candra261105.github.io/chess-arrows/)** · [Download Android APK](https://github.com/Candra261105/chess-arrows/releases/download/v0.3.0-test/Chess-Arrows-test.apk) · [All downloads](https://github.com/Candra261105/chess-arrows/releases) · [Setup guide](GUIDE.md)
 
 ## Practice against the computer
 
@@ -11,6 +11,14 @@ Play against the computer on your own board or compare three moves for the same 
 [![Chess Arrows in Practice mode after White plays e4 and the computer replies. The outlined squares show the computer’s last move.](docs/screenshots/practice.png)](https://candra261105.github.io/chess-arrows/)
 
 Tap **Intermediate · Balanced** to change the level or style. Switch Practice off to see a short review and bring back the arrows. [Playing as Black, offline use and settings](GUIDE.md#solo-practice)
+
+### Mobile web board
+
+| Choose an opponent | Find mate in one | Review a missed win |
+| :---: | :---: | :---: |
+| ![Practice settings with Casual level and Aggressive style selected](docs/screenshots/web-opponent.png) | ![Three numbered arrows show Qg7, Qh7 and Qe8, each delivering checkmate](docs/screenshots/web-mate.png) | ![After Qe6 causes stalemate, the review points out Qg7 mate](docs/screenshots/web-review.png) |
+
+Try [the queen puzzle](GUIDE.md#try-a-position). With Practice on, **Qe6** leaves Black without a legal move. It’s a draw. Tap **Undo** and try **Qg7#**.
 
 ## Linux overlay on Chess.com
 
@@ -29,9 +37,11 @@ Choose a window in the [Linux X11 panel](GUIDE.md#linux-training-overlay) and pr
 
 ## Android practice overlay
 
-[Android 11+ test APK](https://github.com/Candra261105/chess-arrows/releases/tag/v0.2.1-test) · [Permissions and setup](GUIDE.md#android-practice-overlay)
+[Android 11+ test APK](https://github.com/Candra261105/chess-arrows/releases/tag/v0.3.0-test) · [Permissions and setup](GUIDE.md#android-practice-overlay)
 
-**Start Auto** samples the full screen up to ten times to find a 2D board. Check **Bottom** and **Turn**, then tap **Scan** after each move. Press **Stop** before opening private content. Physical device testing is pending.
+Set the board orientation, starting turn and optional board search in the app. Tap **Start practice overlay** and approve full-screen sharing.
+
+**Scan** refreshes the current side. **Turn** switches sides and scans in one tap. **Stop** ends sharing. Tap the status line for **Frame** or **Clear**. Stop before opening private content. Physical device testing is pending.
 
 ## Web board and Rust CLI
 

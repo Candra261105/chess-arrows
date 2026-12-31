@@ -64,15 +64,16 @@ The web app uses its own board. It does not request screen access or send positi
 
 ## Android practice overlay
 
-Download `Chess-Arrows-test.apk` from [the Android test release](https://github.com/Candra261105/chess-arrows/releases/tag/v0.2.1-test). Verify the SHA-256 digest before installing. This is a development build with a temporary signing key. Replacing it with a different build may require uninstalling it first. Only allow installation from a trusted source and turn that permission off again afterwards.
+Download `Chess-Arrows-test.apk` from [the Android test release](https://github.com/Candra261105/chess-arrows/releases/tag/v0.3.0-test). Verify the SHA-256 digest before installing. This is a development build with a temporary signing key. Replacing it with a different build may require uninstalling it first. Only allow installation from a trusted source and turn that permission off again afterwards.
 
-1. Have an unobstructed 2D practice board ready. Open **Chess Arrows → Start Auto**. Allow display over other apps. Return and press **Start Auto** again if needed. Approve **entire screen** sharing.
-2. Bring the practice board to the foreground. Auto searches for an alternating 8×8 grid up to ten times, stopping once a board is detected. Drag the grip to move the floating controls.
-3. Check **Bottom** and **Turn**. Both default to White. Correct them if needed and tap **Scan**. The app does not infer whose turn it is. Scan again after a move or when the board moves. **Clear** removes the arrows and cancels pending retries.
-4. If detection fails, tap **Frame** and mark the top left and bottom right edges of the 64 squares. Tap **Scan**. To return to automatic framing, tap **Frame** twice without touching the board.
-5. Tap **Stop** or use Android’s screen-sharing control to finish. Rotating the screen can end the session.
+1. Open **Chess Arrows**. If Black is at the bottom, turn on the first switch. If Black is to move, turn on the second. For example, after **1. e4** with White at the bottom, only the second color switch should be on. The app remembers these settings for the next session.
+2. Leave **Find board on start** off for manual scans. Turn it on to search up to ten full-screen frames for a 2D board. The search stops when it finds the board.
+3. Tap **Start practice overlay**. Allow display over other apps, return and tap Start again if prompted. Share the **entire screen**, then open your practice board.
+4. Tap **Scan** to refresh the position for the side shown. After one move, tap **Turn** to switch sides and scan at once. After two moves, use **Scan**. The app cannot infer whose turn it is. Changing **Turn** only affects the current session.
+5. Drag the status line to move the panel. Tap it to reveal **Clear** (hide arrows and cancel retries) or **Frame** (mark the top left and bottom right of the board, then tap **Scan**). To return to automatic framing, open **Frame** and tap **Cancel**.
+6. Tap **Stop** or use Android’s screen-sharing control to finish. To change orientation, stop and start a new session with the new settings. Rotating the screen can end the session.
 
-**Privacy:** Start Auto samples the entire display while searching. Choose **Manual · scan on tap** if you prefer to request each scan yourself. Screen-sharing permission stays active during the session. Each frame may contain sensitive information outside the board. The app processes images in memory and does not save screenshots. The manifest requests no network or accessibility permissions. Notifications, protected windows, overlay restrictions, device policies and custom themes can interfere. Stop sharing before switching to sensitive apps.
+**Privacy:** Screen sharing stays active until you stop the session, even between scans. Each frame may contain sensitive information outside the board. The app processes images in memory and does not save screenshots. The manifest requests no network or accessibility permissions. Notifications, protected windows, overlay restrictions, device policies and custom themes can interfere. Stop sharing before switching to sensitive apps.
 
 **Limits:** This is an experimental APK. Android hardware testing is pending. Recognition can be wrong even when a position is legal. The Android overlay cannot identify the game mode. Use it only for permitted training or completed games. See [Chess.com Fair Play](https://www.chess.com/legal/fair-play) and [Lichess Fair Play](https://lichess.org/page/fair-play). Never request engine help against another player. iPhone and iPad users can use the web board; there is no cross-app iOS overlay.
 
